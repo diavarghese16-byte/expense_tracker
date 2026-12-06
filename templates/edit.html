@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit transaction | ExpenseTrack</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="edit-page">
+    <main class="edit-card">
+        <p class="eyebrow">UPDATE YOUR RECORD</p>
+        <h1>Edit transaction</h1>
+        <p class="muted">Change the details below and save your update.</p>
+        <form method="POST" class="transaction-form">
+            <label>Description
+                <input type="text" name="description" list="category-options"
+                       value="{{ transaction['name'] }}" maxlength="100" required>
+                <datalist id="category-options">
+                    {% for item in categories %}
+                        <option value="{{ item['category'] }}">
+                    {% endfor %}
+                    <option value="Food"><option value="Travel">
+                    <option value="Shopping"><option value="Bills">
+                    <option value="Salary"><option value="Education">
+                    <option value="Health"><option value="Other">
+                </datalist>
+                <small class="field-help">Choose a category or type a detail, like Food (Lunch).</small>
+            </label>
+            <div class="form-row">
+                <label>Amount (₹)
+                    <input type="number" name="amount" value="{{ transaction['amount'] }}" min="0.01" step="0.01" required>
+                </label>
+                <label>Type
+                    <select name="type" required>
+                        <option value="Expense" {% if transaction['type'] == 'Expense' %}selected{% endif %}>Expense</option>
+                        <option value="Income" {% if transaction['type'] == 'Income' %}selected{% endif %}>Income</option>
+                    </select>
+                </label>
+            </div>
+            <label>Date
+                <input type="date" name="date" value="{{ transaction['date'] }}" required>
+            </label>
+            <button class="button primary full-width" type="submit">Save changes →</button>
+            <a class="back-link" href="{{ url_for('home') }}">← Back to dashboard</a>
+        </form>
+    </main>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Analysis | Expense Tracker</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-mark">₹</div>
+            <span>Expense Tracker</span>
+        </div>
+
+        <p class="nav-label">MAIN MENU</p>
+
+        <a href="{{ url_for('home') }}" class="nav-link">
+            🏠 Dashboard
+        </a>
+
+        <a href="{{ url_for('monthly_analysis') }}" class="nav-link active">
+            📊 Monthly Analysis
+        </a>
+
+        <div class="sidebar-note">
+            <div class="note-icon">✦</div>
+            <strong>Smart Money Management</strong>
+            <p>Track your spending, understand your habits and make better financial decisions.</p>
+        </div>
+
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">FINANCIAL OVERVIEW</p>
+                <h1>Monthly Analysis</h1>
+                <p class="muted">Your income, expenses and savings at a glance.</p>
+            </div>
+
+            <div class="today-pill">
+                📅 Monthly Reports
+            </div>
+        </header>
+
+        <!-- SUMMARY CARDS -->
+
+        <section class="summary-grid">
+
+            <div class="summary-card income-card">
+                <div class="card-top">
+                    <span>Total Income</span>
+                    <span class="card-icon">↗</span>
+                </div>
+
+                <h2>₹{{ "%.2f"|format(total_income) }}</h2>
+                <p>Income across all recorded months</p>
+            </div>
+
+            <div class="summary-card expense-card">
+                <div class="card-top">
+                    <span>Total Expenses</span>
+                    <span class="card-icon">↘</span>
+                </div>
+
+                <h2>₹{{ "%.2f"|format(total_expenses) }}</h2>
+                <p>Expenses across all recorded months</p>
+            </div>
+
+            <div class="summary-card balance-card">
+                <div class="card-top">
+                    <span>Total Savings</span>
+                    <span class="card-icon">✦</span>
+                </div>
+
+                <h2>₹{{ "%.2f"|format(total_savings) }}</h2>
+                <p>Income minus expenses</p>
+            </div>
+
+        </section>
+
+        <!-- CHART -->
+
+        <section class="panel" style="margin-bottom: 20px;">
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">MONTHLY COMPARISON</p>
+                    <h2>Income vs Expenses</h2>
+                </div>
+
+                <span class="count-badge">Monthly Overview</span>
+            </div>
+
+            {% if monthly_reports %}
+
+                <div style="position: relative; height: 340px;">
+                    <canvas id="monthlyChart"
+                        data-labels='{{ monthly_reports | map(attribute="month") | list | tojson }}'
+                        data-income='{{ monthly_reports | map(attribute="income") | list | tojson }}'
+                        data-expenses='{{ monthly_reports | map(attribute="expenses") | list | tojson }}'>
+                    </canvas>
+                </div>
+
+            {% else %}
+
+                <div class="empty-breakdown">
+                    <span>📊</span>
+                    <p>Add some transactions to see your monthly financial analysis.</p>
+                </div>
+
+            {% endif %}
+
+        </section>
+
+        <!-- MONTHLY TABLE -->
+
+        <section class="panel transactions-panel">
+
+            <div class="section-heading transaction-heading">
+                <div>
+                    <p class="eyebrow">DETAILED REPORT</p>
+                    <h2>Monthly Breakdown</h2>
+                </div>
+
+                <span class="count-badge">
+                    {{ monthly_reports | length }} Months
+                </span>
+            </div>
+
+            {% if monthly_reports %}
+
+            <div class="table-wrap">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>MONTH</th>
+                            <th>INCOME</th>
+                            <th>EXPENSES</th>
+                            <th>SAVINGS</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in monthly_reports %}
+
+                        <tr>
+                            <td class="transaction-name month-label"
+                                data-month="{{ item.month }}">
+                                {{ item.month }}
+                            </td>
+
+                            <td class="positive">
+                                ₹{{ "%.2f"|format(item.income) }}
+                            </td>
+
+                            <td class="negative">
+                                ₹{{ "%.2f"|format(item.expenses) }}
+                            </td>
+
+                            <td class="{% if item.savings >= 0 %}positive{% else %}negative{% endif %}">
+                                ₹{{ "%.2f"|format(item.savings) }}
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+            </div>
+
+            {% else %}
+
+                <div class="empty-row">
+                    No monthly records available yet.
+                </div>
+
+            {% endif %}
+
+        </section>
+
+        <footer>
+            Personal Expense Tracker <span>•</span> Monthly Financial Reports
+        </footer>
+
+    </main>
+
+</div>
+
+<!-- CHART JAVASCRIPT -->
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Convert dates like 2026-11 into November 2026
+    function formatMonth(month) {
+        const [year, monthNumber] = month.split("-");
+
+        const date = new Date(
+            Number(year),
+            Number(monthNumber) - 1
+        );
+
+        return date.toLocaleDateString("en-IN", {
+            month: "long",
+            year: "numeric"
+        });
+    }
+
+    // Format the month names in the table
+    document.querySelectorAll(".month-label").forEach(function (cell) {
+        cell.textContent = formatMonth(cell.dataset.month);
+    });
+
+    // Find the chart canvas
+    const chartCanvas = document.getElementById("monthlyChart");
+
+    // Stop if there is no chart on the page
+    if (!chartCanvas) {
+        return;
+    }
+
+    // Check that Chart.js has loaded
+    if (typeof Chart === "undefined") {
+        console.error("Chart.js could not be loaded.");
+        return;
+    }
+
+    // Read chart information from HTML
+    const rawLabels = JSON.parse(chartCanvas.dataset.labels || "[]");
+
+    const monthlyLabels = rawLabels.map(formatMonth);
+
+    const monthlyIncome = JSON.parse(chartCanvas.dataset.income || "[]");
+
+    const monthlyExpenses = JSON.parse(chartCanvas.dataset.expenses || "[]");
+
+    // Create the chart
+    new Chart(chartCanvas, {
+
+        type: "bar",
+
+        data: {
+            labels: monthlyLabels,
+
+            datasets: [
+                {
+                    label: "Income",
+                    data: monthlyIncome,
+                    backgroundColor: "#15966a",
+                    borderRadius: 7,
+                    maxBarThickness: 55
+                },
+
+                {
+                    label: "Expenses",
+                    data: monthlyExpenses,
+                    backgroundColor: "#d65a64",
+                    borderRadius: 7,
+                    maxBarThickness: 55
+                }
+            ]
+        },
+
+        options: {
+
+            responsive: true,
+            maintainAspectRatio: false,
+
+            interaction: {
+                intersect: false,
+                mode: "index"
+            },
+
+            scales: {
+
+                y: {
+                    beginAtZero: true,
+
+                    grid: {
+                        color: "#edf0f4"
+                    },
+
+                    ticks: {
+                        callback: function (value) {
+                            return "₹" + value.toLocaleString("en-IN");
+                        }
+                    }
+                },
+
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+
+            },
+
+            plugins: {
+
+                legend: {
+                    position: "bottom",
+
+                    labels: {
+                        usePointStyle: true,
+                        padding: 22
+                    }
+                },
+
+                tooltip: {
+                    callbacks: {
+                        label: function (context) {
+                            return context.dataset.label + ": ₹" +
+                                context.raw.toLocaleString("en-IN");
+                        }
+                    }
+                }
+
+            }
+
+        }
+
+    });
+
+    console.log("Monthly chart loaded successfully!");
+
+});
+</script>
+
+</body>
+</html>
