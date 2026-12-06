@@ -80,3 +80,14 @@ The objective of this project is to develop a simple and practical financial man
 ## 👩‍💻 Developed By
 
 Personal Expense Tracker – Academic Project
+
+## 📸 Screenshots
+
+### Dashboard
+![Dashboard](screenshots/Screenshot%202026-12-06%20161704.png)
+
+### Spending Analysis
+![Spending Analysis](screenshots/Screenshot%202026-12-06%20161745.png)
+
+### Monthly Analysis
+![Monthly Analysis](screenshots/Screenshot%202026-12-06%20161814.png)
